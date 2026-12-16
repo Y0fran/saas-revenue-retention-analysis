@@ -172,6 +172,79 @@ LEFT JOIN raw.accounts AS ac
     ON ac.account_id = sup.account_id
 WHERE ac.account_id IS NULL;
 
+-- 05. EMPLOYEE COUNT VALIDATION
+
+SELECT
+    ac.account_id,
+    ac.company_name,
+    ac.employee_count
+FROM raw.accounts AS ac
+WHERE employee_count IS NULL
+    OR employee_count <= 0;
+
+-- 06. SUBSCRIPTION SEATS VALIDATION
+
+SELECT
+    sub.subscription_id,
+    sub.account_id,
+    sub.seats,
+    sub.status
+FROM raw.subscriptions AS sub
+WHERE sub.seats IS NULL
+    OR sub.seats <= 0;
+
+-- 07. SUBSCRIPTION MRR VALIDATION
+
+SELECT
+    sub.subscription_id,
+    sub.account_id,
+    sub.seats,
+    sub.mrr,
+    sub.status
+FROM raw.subscriptions AS sub
+WHERE sub.mrr IS NULL
+    OR sub.mrr <= 0;
+
+-- 08. MRR CALCULATION CONSISTENCY
+
+SELECT
+    sub.subscription_id,
+    sub.account_id,
+    ac.plan,
+    sub.seats,
+    sub.mrr,
+    sub.seats * (
+        CASE
+            WHEN ac.plan = 'Starter' THEN 12
+            WHEN ac.plan = 'Growth' THEN 24
+            WHEN ac.plan = 'Business' THEN 44
+            WHEN ac.plan = 'Enterprise' THEN 79
+        END
+    ) AS expected_mrr
+FROM raw.subscriptions AS sub
+JOIN raw.accounts AS ac
+    ON sub.account_id = ac.account_id
+WHERE sub.mrr <> (sub.seats * (
+        CASE
+            WHEN ac.plan = 'Starter' THEN 12
+            WHEN ac.plan = 'Growth' THEN 24
+            WHEN ac.plan = 'Business' THEN 44
+            WHEN ac.plan = 'Enterprise' THEN 79
+        END
+    )
+    );
+
+-- 09. CUSTOMER SATISFACTION SCORE VALIDATION
+
+SELECT
+    sup.ticket_id,
+    sup.account_id,
+    sup.satisfaction_score
+FROM raw.support_tickets AS sup
+WHERE sup.satisfaction_score < 1
+    OR sup.satisfaction_score > 5;
+
+
 /*
 DATA QUALITY ASSESSMENT - INITIAL CONCLUSIONS
 
@@ -188,7 +261,7 @@ DATA QUALITY ASSESSMENT - INITIAL CONCLUSIONS
    No orphan records were found in the four tested relationships.
 
 OVERALL RESULT:
-   All initial data quality checks passed.
+   All implemented initial data quality checks passed.
 
 NOTE:
    These checks do not guarantee that every business rule
