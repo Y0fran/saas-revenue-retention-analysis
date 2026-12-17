@@ -1,6 +1,6 @@
 /*
 PROJECT: SaaS Revenue & Customer Retention Analysis
-AUTHOR: Your Name
+AUTHOR: Y0fran
 DATABASE: saas_analytics
 SCHEMA: raw
 
@@ -51,7 +51,7 @@ SELECT
         100.0 * (COUNT(*) FILTER (WHERE sub.status = 'churned')) 
         / NULLIF(COUNT(*),0),
         2
-     ) AS porcentaje_cancelacion
+     ) AS churned_account_share_pct
 FROM raw.subscriptions AS sub
 JOIN raw.accounts AS ac
     ON ac.account_id = sub.account_id
@@ -73,7 +73,7 @@ SELECT
     ac.plan,
     SUM(sub.mrr) FILTER (
         WHERE sub.status = 'active'
-    ) AS mrr_activo, -- e
+    ) AS active_mrr,
     ROUND(
         100.0 *
         SUM(sub.mrr) FILTER (
@@ -150,7 +150,7 @@ SELECT
                 WHERE sub.status = 'churned'
             ),
         2
-    ) AS avg_mrr
+    ) AS avg_churned_mrr_per_account
 
 FROM raw.subscriptions AS sub
 INNER JOIN raw.accounts AS ac
@@ -166,8 +166,9 @@ ORDER BY mrr_churned DESC;
 -- subscription plan is associated with churned accounts?
 --
 -- Analysis Objective:
--- Measure the relative MRR exposure associated with
--- churned subscriptions across each plan.
+-- Measure the relative MRR contribution of churned
+-- subscriptions compared to the combined MRR of active
+-- and churned subscriptions across each plan.
 -- =====================================================
 
 SELECT
@@ -203,4 +204,3 @@ INNER JOIN raw.accounts AS ac
 
 GROUP BY ac.plan
 ORDER BY ac.plan;
-
